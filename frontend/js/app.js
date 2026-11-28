@@ -505,6 +505,7 @@ async function launchRepair() {
       run_id: currentRunId,
       dry_run: dryRun,
       only_unrepaired: document.getElementById("repair-incremental").checked,
+      cex_mode: document.getElementById("repair-cexmode").value,
       max_iters: 5,
       // unwind/timeout/solver não vão daqui: o servidor usa os da run, para o
       // oráculo re-verificar no mesmo regime em que o bug foi achado.
@@ -564,6 +565,9 @@ function renderRepair(result) {
   lastRepairResult = result;
   lastRepairRunId = currentRunId;
   const s = result.summary || {};
+  const modo = result.cex_mode === "stack_trace"
+    ? "ponto da falha e pilha, sem valores (grupo B)" : "contraexemplo completo, com valores (grupo C)";
+  document.getElementById("repair-cexmode-info").textContent = "Contraexemplo enviado à LLM: " + modo;
   document.getElementById("repair-summary").innerHTML =
     summaryCard("Bugs", s.total || 0) +
     summaryCard("Reparados", s.repaired || 0) +

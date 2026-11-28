@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SMART ESBMC / JBMC rv. 2.7-cps: Verificação Formal</title>
+  <title>SMART ESBMC / JBMC rv. 2.12-cps: Verificação Formal</title>
   <script src="js/tema.js?v=1"></script>
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
   <link href="css/styles.css?v=25" rel="stylesheet">
@@ -11,7 +11,7 @@
 <body>
   <nav class="navbar app-bar py-2">
     <div class="container flex-wrap gap-2">
-      <span class="marca">SMART ESBMC / JBMC<span class="versao">rv. 2.7-cps</span></span>
+      <span class="marca">SMART ESBMC / JBMC<span class="versao">rv. 2.12-cps</span></span>
       <!-- Ambiente: servidor, ferramentas (verde = pronta, vermelho = ausente) e RAM -->
       <div class="ambiente d-flex flex-wrap align-items-center gap-3 small ms-auto">
         <span id="api-status" class="amb-status">…</span>
@@ -32,6 +32,7 @@
             <li><button class="dropdown-item" type="button" id="btn-settings">Configurar LLM</button></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="help.html" target="_blank">Ajuda</a></li>
+            <li><a class="dropdown-item" href="experimento.html">Experimento (grupos A a D)</a></li>
             <li><button class="dropdown-item" type="button" data-tema-btn>Tema escuro</button></li>
             <li><a id="link-admin" class="dropdown-item d-none" href="admin.html">Administração</a></li>
             <li><hr class="dropdown-divider"></li>
@@ -257,6 +258,11 @@
               <input class="form-check-input" type="checkbox" id="repair-incremental" checked>
               <label class="form-check-label small" for="repair-incremental" title="Pula os alvos já reparados (verificados FIX_OK) de um reparo anterior: re-roda só os que faltam.">só os que faltam</label>
             </div>
+            <select class="form-select form-select-sm w-auto" id="repair-cexmode"
+                    title="O que a LLM recebe do contraexemplo do ESBMC a cada iteração">
+              <option value="estruturado" selected>contraexemplo completo (C)</option>
+              <option value="stack_trace">ponto da falha e pilha (B)</option>
+            </select>
             <button class="btn btn-sm btn-outline-primary" id="btn-settings-repair"
                     title="Provedor, chave e modelo do LLM de reparo">
               Configurar LLM
@@ -305,6 +311,7 @@
                 </div>
               </div>
             </div>
+            <p class="small text-muted mb-2" id="repair-cexmode-info"></p>
             <div class="resumo mb-3" id="repair-summary"></div>
             <div class="table-responsive">
               <table class="table table-sm mb-0 align-middle">
@@ -476,6 +483,6 @@
   <script src="vendor/bootstrap.bundle.min.js"></script>
   <script src="js/api.js?v=12"></script>
   <script src="js/auth.js?v=5"></script>
-  <script src="js/app.js?v=24"></script>
+  <script src="js/app.js?v=25"></script>
 </body>
 </html>

@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from .. import __version__
 from ..auth.deps import current_user
 from ..auth.routes import router as auth_router
+from .experimento import router as experimento_router
 from .llm import router as llm_router
 from .repair import router as repair_router
 from .routes import router
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
     app.include_router(repair_router, prefix="/api", dependencies=protected)
     app.include_router(uploads_router, prefix="/api", dependencies=protected)
     app.include_router(llm_router, prefix="/api", dependencies=protected)
+    app.include_router(experimento_router, prefix="/api", dependencies=protected)
 
     # Serve a SPA por último, na raiz (html=True -> index.html no /).
     if FRONTEND_DIR.is_dir():

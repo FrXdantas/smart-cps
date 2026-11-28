@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ajuda: SMART ESBMC / JBMC rv. 2.7-cps</title>
+  <title>Ajuda: SMART ESBMC / JBMC rv. 2.12-cps</title>
   <script src="js/tema.js?v=1"></script>
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
   <link href="css/styles.css?v=25" rel="stylesheet">
@@ -37,7 +37,7 @@
 
 <nav class="navbar app-bar py-2">
   <div class="container flex-wrap gap-2">
-    <a class="marca text-decoration-none" href="/">SMART ESBMC / JBMC<span class="versao">rv. 2.7-cps</span></a>
+    <a class="marca text-decoration-none" href="/">SMART ESBMC / JBMC<span class="versao">rv. 2.12-cps</span></a>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <a href="/" class="btn btn-sm btn-outline-primary">Voltar ao painel</a>
       <button type="button" class="btn btn-sm btn-discreto" data-tema-btn>Tema escuro</button>
@@ -268,6 +268,12 @@ int main(void) {
         <p><strong>Só os que faltam</strong>, ligado por padrão, pula os alvos já reparados num reparo
           anterior da mesma run. O botão <strong>Parar</strong> encerra depois da tentativa em curso e mantém
           o que já foi reparado.</p>
+        <p>A caixa ao lado do botão escolhe o que o modelo recebe do contraexemplo: <strong>contraexemplo
+          completo (C)</strong>, com os valores das variáveis em cada passo, ou <strong>ponto da falha e pilha
+          (B)</strong>, só a linha da violação e a cadeia de chamadas, sem valores. São os grupos C e B do
+          experimento; o oráculo é o mesmo nos dois. A página <strong>Menu &gt; Experimento</strong> resume a
+          saída do modo em lote (<code>tools/executar_bracos.py</code>) com os grupos A, B, C e D e os testes
+          estatísticos.</p>
 
         <h3>3. Ler o resultado de cada tentativa</h3>
         <table class="table table-sm">

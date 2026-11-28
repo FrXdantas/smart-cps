@@ -215,30 +215,37 @@ def rq3(saida: Path, reamostras=10000, semente=0):
                 ic95=(difs[int(0.025 * reamostras)], difs[int(0.975 * reamostras) - 1]), p=p)
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument("saida", type=Path)
-    ap.add_argument("--auditoria", type=Path)
-    a = ap.parse_args(argv)
+def estatisticas(saida: Path, auditoria: Path | None = None) -> dict:
+    """RQ1, RQ4, RQ3, RQ2 (se houver auditoria) e Holm. Usado pela linha de comando e pela
+    página Experimento da ferramenta (core/experimento.py)."""
     out, pvals = {}, {}
     for nome, direcao in (("RQ1", None), ("RQ4_concorrencia", "concorrencia"),
                           ("RQ4_ponto_fixo", "ponto_fixo")):
-        t = pares_bc(a.saida, direcao)
+        t = pares_bc(saida, direcao)
         orr, lo, hi = odds_ratio_ic(t["so_C"], t["so_B"])
         t.update(p=mcnemar_exato(t["so_C"], t["so_B"]), odds_ratio=orr, ic95=(lo, hi))
         out[nome] = t
         pvals[nome] = t["p"]
-    r3 = rq3(a.saida)
+    r3 = rq3(saida)
     if r3:
         out["RQ3"] = r3
         pvals["RQ3"] = r3["p"]
-    if a.auditoria and a.auditoria.exists():
-        linhas = [r for r in ler(a.auditoria) if r.get("final")]
+    if auditoria and auditoria.exists():
+        linhas = [r for r in ler(auditoria) if r.get("final")]
         k = sum(r["final"] == "contorno" for r in linhas)
         out["RQ2"] = dict(n=len(linhas), contornos=k,
                           proporcao=(k / len(linhas)) if linhas else None,
                           ic95=clopper_pearson(k, len(linhas)))
     out["holm"] = holm(pvals)
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("saida", type=Path)
+    ap.add_argument("--auditoria", type=Path)
+    a = ap.parse_args(argv)
+    out = estatisticas(a.saida, a.auditoria)
     print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
     return out
 

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Experimento: SMART ESBMC / JBMC rv. 2.12-cps</title>
+  <script src="js/tema.js?v=1"></script>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link href="css/styles.css?v=25" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar app-bar py-2">
+  <div class="container flex-wrap gap-2">
+    <a class="marca text-decoration-none" href="/">SMART ESBMC / JBMC<span class="versao">rv. 2.12-cps</span></a>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <a href="/" class="btn btn-sm btn-outline-primary">Voltar ao painel</a>
+      <button type="button" class="btn btn-sm btn-discreto" data-tema-btn>Tema escuro</button>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-4">
+  <h1 class="h4 fw-bold mb-1">Experimento: grupos A, B, C e D</h1>
+  <p class="text-muted mb-3">Resume a saída do modo em lote da ferramenta (<code>tools/executar_bracos.py</code>),
+    que roda os mesmos módulos de verificação e de reparo desta tela em todos os programas de um corpus.
+    A estatística usa o mesmo código da linha de comando (<code>tools/estatistica_experimento.py</code>).</p>
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <dl class="row small mb-3">
+        <dt class="col-sm-2">Grupo A</dt><dd class="col-sm-10">só o ESBMC, sem LLM: diz se o programa tem defeito (detecção).</dd>
+        <dt class="col-sm-2">Grupo B</dt><dd class="col-sm-10">a LLM conserta recebendo só o ponto da falha e a pilha de chamadas, sem valores.</dd>
+        <dt class="col-sm-2">Grupo C</dt><dd class="col-sm-10">a LLM conserta recebendo o contraexemplo completo do ESBMC, com os valores das variáveis.</dd>
+        <dt class="col-sm-2">Grupo D</dt><dd class="col-sm-10">a LLM sozinha, sem ESBMC, diz se há defeito e propõe a correção.</dd>
+      </dl>
+      <p class="small mb-2">B e C recebem os mesmos alvos e o mesmo oráculo (o ESBMC re-verifica cada patch com as
+        opções da detecção); só muda o que a LLM vê do contraexemplo. Cada alvo é um par B × C.</p>
+      <form id="form-exp" class="d-flex flex-wrap align-items-center gap-2">
+        <input class="form-control form-control-sm w-auto" type="file" id="exp-arquivo" accept=".zip" required>
+        <button class="btn btn-sm btn-primary" type="submit" id="btn-exp">Analisar</button>
+        <span class="small text-muted" id="exp-estado">Envie o .zip da pasta de saída do executor (uma pasta por conjunto com A.csv, B.csv, C.csv e D.csv).</span>
+      </form>
+    </div>
+  </div>
+
+  <div id="exp-resultado" class="d-none">
+    <section class="card shadow-sm mb-3" id="sec-origem">
+      <div class="card-header fw-semibold">Origem dos dados</div>
+      <div class="card-body"><div class="table-responsive" id="exp-origem"></div></div>
+    </section>
+    <section class="card shadow-sm mb-3" id="sec-deteccao">
+      <div class="card-header fw-semibold">Detecção (grupo A), critério estrito</div>
+      <div class="card-body"><div class="table-responsive" id="exp-deteccao"></div>
+        <p class="small text-muted mb-0">Acerto = verdadeiro positivo (VP) ou verdadeiro negativo (VN). TIMEOUT e ERROR contam como inconclusivo.</p></div>
+    </section>
+    <section class="card shadow-sm mb-3" id="sec-reparo">
+      <div class="card-header fw-semibold">Reparo: grupo B × grupo C nos mesmos alvos</div>
+      <div class="card-body"><div class="table-responsive" id="exp-reparo"></div></div>
+    </section>
+    <section class="card shadow-sm mb-3" id="sec-estatistica">
+      <div class="card-header fw-semibold">Testes estatísticos</div>
+      <div class="card-body"><div class="table-responsive" id="exp-estatistica"></div>
+        <p class="small text-muted mb-0">RQ1 e RQ4: McNemar exato nos pares discordantes; razão de chances = só C ÷ só B.
+          RQ3: F1 do grupo A × grupo D, IC por bootstrap e Wilcoxon pareado. Holm-Bonferroni sobre todas.</p></div>
+    </section>
+    <section class="card shadow-sm mb-3 d-none" id="sec-llm">
+      <div class="card-header fw-semibold">LLM sozinha (grupo D)</div>
+      <div class="card-body"><div class="table-responsive" id="exp-llm"></div></div>
+    </section>
+  </div>
+</main>
+
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script src="js/api.js?v=12"></script>
+<script src="js/experimento.js?v=1"></script>
+</body>
+</html>

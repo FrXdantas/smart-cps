@@ -23,6 +23,10 @@ class RepairRequest(BaseModel):
     model: str | None = None
     dry_run: bool = False
     only_unrepaired: bool = False     # incremental: pula os já REPARADOS de um reparo anterior
+    # O que a LLM recebe do contraexemplo: "estruturado" = contraexemplo completo,
+    # com valores (grupo C do experimento); "stack_trace" = só o ponto da falha e a
+    # pilha de chamadas, sem valores (grupo B).
+    cex_mode: str = "estruturado"
 
 
 @router.post("", status_code=201)
@@ -32,6 +36,9 @@ def create_repair(req: RepairRequest, user: dict = Depends(current_user)):
     run = store.get_run(req.run_id, owner_id=user["id"])
     if run is None:
         raise HTTPException(status_code=404, detail="run não encontrada")
+    from ..core.repair.loop import CEX_MODES
+    if req.cex_mode not in CEX_MODES:
+        raise HTTPException(status_code=400, detail=f"cex_mode deve ser um de {CEX_MODES}")
     try:
         rec = repair_store.create_repair(req.run_id, req.model_dump())
     except ValueError as e:

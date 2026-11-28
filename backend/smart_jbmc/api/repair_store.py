@@ -110,6 +110,7 @@ def _execute(run_id: str, targets: list, opts: dict, api_key: str | None = None,
 
     def _checkpoint(agg):
         # persiste o parcial após cada alvo (resumível em caso de crash)
+        agg["cex_mode"] = opts.get("cex_mode") or "estruturado"
         with _lock:
             record["result"] = agg
         _save(record)
@@ -134,8 +135,10 @@ def _execute(run_id: str, targets: list, opts: dict, api_key: str | None = None,
             function=opts.get("function"),
             on_checkpoint=_checkpoint,
             should_cancel=lambda: is_cancelled(run_id),
+            cex_mode=opts.get("cex_mode") or "estruturado",
         )
         record["status"] = "cancelled" if res.get("cancelled") else "done"
+        res["cex_mode"] = opts.get("cex_mode") or "estruturado"
         record["result"] = res
     except Exception as e:  # noqa: BLE001
         record["status"] = "error"
