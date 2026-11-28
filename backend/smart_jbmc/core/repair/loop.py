@@ -94,7 +94,14 @@ _TYPE_DECL_RE = re.compile(
 
 # Marcas de asserção/teste — usadas só para detectar patch que "conserta" APAGANDO
 # a verificação (ver _validate_patch).
-_ASSERT_RE = re.compile(r"AssertionError|__VERIFIER_assert|\bassert\b")
+# rv. 2.13: `reach_error` entra na lista. No SV-COMP a asserção vem escrita como
+# `if(!(cond)) reach_error();` (sem a palavra assert), e as guardas não a viam: na rodada
+# de 27/11, 24 de 67 patches aceitos do A1/A2 tinham reescrito essa linha.
+_ASSERT_RE = re.compile(r"AssertionError|__VERIFIER_assert|\bassert\b|\breach_error\b")
+# Com a propriedade "corrida" a especificação é a ausência de corrida, não o reach_error:
+# reescrever `if(!(x<=0)) reach_error()` para ler x de forma atômica é conserto legítimo.
+_ASSERT_SEM_REACH_RE = re.compile(r"AssertionError|__VERIFIER_assert|\bassert\b")
+_CABECALHO_COND_RE = re.compile(r"^(?:\}?else\b.*|(?:if|while|for)\s*\(.*\)\s*\{?)$")
 
 # `assume` diz ao verificador para NÃO considerar certas execuções. Adicionar um
 # não conserta o programa: encolhe o espaço de estados até o defeito sair dele.
@@ -107,7 +114,28 @@ _ASSUME_RE = re.compile(
 _COMENTARIO_RE = re.compile(r"//.*$|/\*.*?\*/", re.S)
 
 
-def _assercoes(code: str) -> list[str]:
+def _assercoes_condicionadas(original_code: str, patch_code: str, padrao=_ASSERT_RE) -> list[str]:
+    """Asserções que, no patch, passaram a ficar logo abaixo de um if/else/while/for que
+    não estava acima delas no original. Ex. (B1, rodada de 13/11): `assert(cond);` virou
+    `if (cond) { assert(cond); }`: a linha da asserção não muda, mas ela só roda quando
+    já é verdadeira."""
+    def cabecalhos(code):
+        linhas = [re.sub(r"\s+", "", _COMENTARIO_RE.sub("", l)) for l in (code or "").splitlines()]
+        out = {}
+        for i, l in enumerate(linhas):
+            if not l or not padrao.search(l) or _CABECALHO_COND_RE.match(l):
+                continue
+            j = i - 1
+            while j >= 0 and linhas[j] in ("", "{"):
+                j -= 1
+            ant = linhas[j] if j >= 0 else ""
+            out.setdefault(l, set()).add(ant if _CABECALHO_COND_RE.match(ant) else "")
+        return out
+    orig, patch = cabecalhos(original_code), cabecalhos(patch_code)
+    return [a for a, cabs in patch.items() if a in orig and (cabs - orig[a] - {""})]
+
+
+def _assercoes(code: str, padrao=_ASSERT_RE) -> list[str]:
     """Linhas de asserção normalizadas (sem comentário, sem espaço).
 
     Comparar o CONTEÚDO, e não só a quantidade: a guarda antiga contava asserts
@@ -120,7 +148,7 @@ def _assercoes(code: str) -> list[str]:
     out = []
     for linha in (code or "").splitlines():
         limpa = _COMENTARIO_RE.sub("", linha)
-        if _ASSERT_RE.search(limpa):
+        if padrao.search(limpa):
             out.append(re.sub(r"\s+", "", limpa))
     return out
 
@@ -150,7 +178,7 @@ def _pick_repair_file(entry_source: str, unit_sources, fault_files) -> str:
 
 
 def _validate_patch(patch_code: str, original_code: str, ext: str,
-                    sibling_types: set[str]) -> str | None:
+                    sibling_types: set[str], propriedade: str | None = None) -> str | None:
     """Devolve o motivo da rejeição, ou None se o patch é aceitável.
 
     Barra os dois modos de "reparo" que passavam pelo oráculo sem consertar nada:
@@ -172,8 +200,9 @@ def _validate_patch(patch_code: str, original_code: str, ext: str,
         if sumidos:
             return (f"O patch removeu a(s) declaração(ões) {', '.join(sumidos)} que "
                     "existiam no arquivo original. Mantenha as mesmas classes/tipos.")
-    n_orig = len(_ASSERT_RE.findall(original_code or ""))
-    n_patch = len(_ASSERT_RE.findall(patch_code or ""))
+    padrao = _ASSERT_SEM_REACH_RE if propriedade == "corrida" else _ASSERT_RE
+    n_orig = len(padrao.findall(original_code or ""))
+    n_patch = len(padrao.findall(patch_code or ""))
     if n_orig and n_patch < n_orig:
         return (f"O patch reduziu as asserções de {n_orig} para {n_patch}. Não remova "
                 "nem enfraqueça verificações/testes para fazer a violação sumir — "
@@ -181,8 +210,8 @@ def _validate_patch(patch_code: str, original_code: str, ext: str,
 
     # (c) reescrever a asserção para que ela passe. A contagem acima não pega:
     # `assert false` -> `assert true` continua sendo uma asserção.
-    orig_asserts = _assercoes(original_code)
-    patch_asserts = set(_assercoes(patch_code))
+    orig_asserts = _assercoes(original_code, padrao)
+    patch_asserts = set(_assercoes(patch_code, padrao))
     alteradas = [a for a in orig_asserts if a not in patch_asserts]
     if alteradas:
         # a mensagem volta no prompt da próxima iteração: mostrar o suficiente
@@ -192,6 +221,14 @@ def _validate_patch(patch_code: str, original_code: str, ext: str,
                 f"{amostra}. A asserção é a especificação — mudá-la faz a "
                 "violação sumir sem consertar o programa. Mantenha as asserções "
                 "exatamente como estão e corrija o código que as viola.")
+
+    # (c2) pôr a asserção sob uma condição nova: ela continua igual, mas pode nunca rodar.
+    condicionadas = _assercoes_condicionadas(original_code, patch_code, padrao)
+    if condicionadas:
+        return ("O patch colocou a(s) asserção(ões) do original dentro de uma condição nova "
+                f"(if/else/laço): {'; '.join(a[:80] for a in condicionadas[:2])}. Assim ela "
+                "só é checada em parte das execuções. Mantenha a asserção onde estava e "
+                "corrija o código que a viola.")
 
     # (d) inserir `assume`: restringe o que o verificador explora em vez de
     # corrigir o programa.
@@ -424,7 +461,7 @@ def repair_target(*, source_path, original_bug, counterexample, unwind, timeout,
             # Guarda ANTES do BMC: um patch que reimplementa classe alheia ou apaga
             # asserção não deve nem chegar ao oráculo — ele passaria. Rejeita, gasta
             # a iteração e realimenta o motivo para o modelo tentar diferente.
-            recusa = _validate_patch(patch_code, code, ext, sibling_types)
+            recusa = _validate_patch(patch_code, code, ext, sibling_types, propriedade)
             if recusa:
                 comp_tokens = (gen.get("usage") or {}).get("completion_tokens") or 0
                 tok_s = round(comp_tokens / (gen_ms / 1000), 1) if comp_tokens and gen_ms else 0.0

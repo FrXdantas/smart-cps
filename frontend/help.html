@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ajuda: SMART ESBMC / JBMC rv. 2.12-cps</title>
+  <title>Ajuda: SMART ESBMC / JBMC rv. 2.13-cps</title>
   <script src="js/tema.js?v=1"></script>
   <link href="vendor/bootstrap.min.css" rel="stylesheet">
   <link href="css/styles.css?v=25" rel="stylesheet">
@@ -37,7 +37,7 @@
 
 <nav class="navbar app-bar py-2">
   <div class="container flex-wrap gap-2">
-    <a class="marca text-decoration-none" href="/">SMART ESBMC / JBMC<span class="versao">rv. 2.12-cps</span></a>
+    <a class="marca text-decoration-none" href="/">SMART ESBMC / JBMC<span class="versao">rv. 2.13-cps</span></a>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <a href="/" class="btn btn-sm btn-outline-primary">Voltar ao painel</a>
       <button type="button" class="btn btn-sm btn-discreto" data-tema-btn>Tema escuro</button>
@@ -260,7 +260,10 @@ int main(void) {
           <li>Clique em <strong>Reparar bugs</strong>. Cada alvo com BUG passa pelo laço abaixo, até 5 tentativas.</li>
           <li>O modelo recebe o código, a CWE, a regra CERT e o contraexemplo, e devolve o arquivo corrigido.</li>
           <li>Antes do verificador, o conserto passa por guardas que recusam truques: apagar ou reescrever a
-            asserção que falhava, acrescentar <code>assume</code>, ou tornar o trecho do defeito inalcançável.</li>
+            asserção que falhava (inclusive a do SV-COMP, escrita como <code>if(!(cond)) reach_error();</code>),
+            pôr a asserção dentro de um <code>if</code> novo, acrescentar <code>assume</code>, ou tornar o trecho
+            do defeito inalcançável. Quando a propriedade verificada é corrida, a linha do <code>reach_error</code>
+            pode mudar (por exemplo, para ler a variável de forma atômica).</li>
           <li>O verificador roda de novo com a <strong>mesma configuração</strong> da run (unwind, timeout,
             solver, estratégia e propriedades). Se o defeito continuar, o novo contraexemplo volta para o
             modelo na próxima tentativa.</li>
