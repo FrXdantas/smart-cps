@@ -174,7 +174,7 @@ def pares_bc(saida: Path, direcao=None):
             continue
         rb = {r["arquivo"]: r["status"] == "REPAIRED" for r in ler(saida / conj / "B.csv")}
         rc = {r["arquivo"]: r["status"] == "REPAIRED" for r in ler(saida / conj / "C.csv")}
-        for arq in rb.keys() & rc.keys():
+        for arq in sorted(rb.keys() & rc.keys()):
             if rc[arq] and not rb[arq]:
                 b += 1
             elif rb[arq] and not rc[arq]:
@@ -198,7 +198,7 @@ def rq3(saida: Path, reamostras=10000, semente=0):
     for conj in DIRECAO:
         a = {r["arquivo"]: r for r in ler(saida / conj / "A.csv")}
         d = {r["arquivo"]: r for r in ler(saida / conj / "D.csv")}
-        for arq in a.keys() & d.keys():
+        for arq in sorted(a.keys() & d.keys()):
             pares.append((rotulo_det(a[arq], "estrito"), rotulo_det(d[arq], "deteccao")))
     if not pares:
         return None

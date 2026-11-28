@@ -568,6 +568,7 @@ function renderRepair(result) {
   const modo = result.cex_mode === "stack_trace"
     ? "ponto da falha e pilha, sem valores (grupo B)" : "contraexemplo completo, com valores (grupo C)";
   document.getElementById("repair-cexmode-info").textContent = "Contraexemplo enviado à LLM: " + modo;
+  document.getElementById("repair-cexmode").value = result.cex_mode === "stack_trace" ? "stack_trace" : "estruturado";
   document.getElementById("repair-summary").innerHTML =
     summaryCard("Bugs", s.total || 0) +
     summaryCard("Reparados", s.repaired || 0) +
